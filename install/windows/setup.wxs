@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Clean Copy" Language="1033" Version="$(var.Version)"
+           Manufacturer="Clean Copy contributors" UpgradeCode="{F4D5E0F1-63EE-4EF8-B46F-32CCBCB2AB1A}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Clean Copy is installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="CleanCopy.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="CleanCopy.ico" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="UserPrograms" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="CleanCopy">
+            <Component Id="Application" Guid="{EAC4D74A-E8C0-45FC-A111-0BB94AF3BCF1}">
+              <File Id="CleanCopyExe" Source="$(var.BinaryPath)" Name="clean-copy.exe" />
+              <RegistryValue Root="HKCU" Key="Software\CleanCopy\Installer" Name="Application" Type="integer" Value="1" KeyPath="yes" />
+              <RemoveFolder Id="CleanInstallFolder" On="uninstall" />
+            </Component>
+            <Component Id="ExplorerAction" Guid="{9B5B102F-188B-4E7A-8BE6-5C2CCFC7D209}">
+              <RegistryKey Root="HKCU" Key="Software\Classes\Directory\shell\CleanCopy" ForceDeleteOnUninstall="yes">
+                <RegistryValue Type="string" Value="Clean Copy..." KeyPath="yes" />
+                <RegistryValue Name="Icon" Type="string" Value="&quot;[#CleanCopyExe]&quot;,0" />
+                <RegistryValue Name="MultiSelectModel" Type="string" Value="Single" />
+                <RegistryKey Key="command">
+                  <RegistryValue Type="string" Value="&quot;[#CleanCopyExe]&quot; copy &quot;%1&quot;" />
+                </RegistryKey>
+              </RegistryKey>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder">
+        <Component Id="TrayShortcut" Guid="{9FA03D0D-7D11-4677-AC07-5DF828D05683}">
+          <Shortcut Id="StartCleanCopy" Name="Clean Copy" Description="Open Clean Copy in the notification area" Target="[#CleanCopyExe]" WorkingDirectory="INSTALLDIR" Icon="CleanCopy.ico" />
+          <RegistryValue Root="HKCU" Key="Software\CleanCopy\Installer" Name="Shortcut" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Complete" Title="Clean Copy" Level="1">
+      <ComponentRef Id="Application" />
+      <ComponentRef Id="ExplorerAction" />
+      <ComponentRef Id="TrayShortcut" />
+    </Feature>
+    <UIRef Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicensePath)" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Clean Copy in the system tray" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="LaunchTray" FileKey="CleanCopyExe" ExeCommand="" Execute="immediate" Return="asyncNoWait" Impersonate="yes" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchTray" Order="1">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+    </UI>
+  </Product>
+</Wix>

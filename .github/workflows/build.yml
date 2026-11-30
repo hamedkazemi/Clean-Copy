@@ -1,0 +1,70 @@
+name: Build Clean Copy
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, package: windows-x64 }
+          - { os: macos-15, package: macos-arm64 }
+          - { os: macos-15-intel, package: macos-x64 }
+          - { os: ubuntu-22.04, package: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libxdo-dev
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Build and test Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wix = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
+          if (!(Test-Path "$wix\light.exe")) {
+            choco install wixtoolset --version=3.14.1 --allow-downgrade -y
+            if ($LASTEXITCODE) { throw 'Could not install WiX 3.14' }
+          }
+          ./install/windows/build.ps1 -WixBin $wix
+          $msi = (Get-Item target/windows-installer/*.msi).FullName
+          $install = Start-Process msiexec -ArgumentList "/i `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($install.ExitCode) { throw "Install failed ($($install.ExitCode))" }
+          $key = 'HKCU:\Software\Classes\Directory\shell\CleanCopy'
+          $command = (Get-Item "$key\command").GetValue('')
+          if ($command -ne ('"{0}\Programs\CleanCopy\clean-copy.exe" copy "%1"' -f $env:LOCALAPPDATA)) { throw 'Invalid Explorer command' }
+          $uninstall = Start-Process msiexec -ArgumentList "/x `"$msi`" /qn /norestart" -Wait -PassThru
+          if ($uninstall.ExitCode -or (Test-Path $key)) { throw 'Uninstall failed' }
+          Copy-Item $msi .
+      - name: Check Unix installer
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          sh -n install/unix.sh
+          sh install/unix.sh ./target/release/clean-copy
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            plutil -lint install/mac/{Info.plist,App.plist,document.wflow}
+            test -x "$HOME/Applications/Clean Copy.app/Contents/MacOS/clean-copy"
+          else
+            test -x "$HOME/.local/share/nautilus/scripts/Clean Copy"
+            test -x "$HOME/.local/share/kio/servicemenus/clean-copy.desktop"
+          fi
+      - name: Package Unix
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir bundle
+          cp target/release/clean-copy install/unix.sh README.md LICENSE bundle/
+          if [[ "$RUNNER_OS" == "macOS" ]]; then cp -R install/mac bundle/mac; fi
+          tar -czf clean-copy-${{ matrix.package }}.tar.gz -C bundle .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clean-copy-${{ matrix.package }}
+          path: |
+            Clean-Copy-*.msi
+            clean-copy-*.tar.gz
+          if-no-files-found: error
+

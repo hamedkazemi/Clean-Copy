@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>AMApplicationVersion</key><string>2.10</string>
+<key>AMDocumentVersion</key><string>2</string>
+<key>actions</key><array><dict>
+<key>action</key><dict>
+<key>AMAccepts</key><dict><key>Container</key><string>List</string><key>Types</key><array><string>com.apple.cocoa.string</string></array></dict>
+<key>AMProvides</key><dict><key>Container</key><string>List</string><key>Types</key><array><string>com.apple.cocoa.string</string></array></dict>
+<key>ActionBundlePath</key><string>/System/Library/Automator/Run Shell Script.action</string>
+<key>ActionName</key><string>Run Shell Script</string>
+<key>BundleIdentifier</key><string>com.apple.RunShellScript</string>
+<key>Class Name</key><string>RunShellScriptAction</string>
+<key>ActionParameters</key><dict>
+<key>COMMAND_STRING</key><string>if [ "$#" -ne 1 ]; then
+  /usr/bin/osascript -e 'display alert "Select one folder for Clean Copy."'
+  exit 1
+fi
+exec "$HOME/Applications/Clean Copy.app/Contents/MacOS/clean-copy" copy "$1"</string>
+<key>inputMethod</key><integer>1</integer><key>shell</key><string>/bin/sh</string>
+</dict>
+<key>UUID</key><string>73B253F6-6086-46B8-A328-3F0C5E9B876D</string>
+</dict>
+</dict></array>
+<key>workflowMetaData</key><dict>
+<key>serviceApplicationBundleID</key><string>com.apple.finder</string>
+<key>serviceInputTypeIdentifier</key><string>com.apple.Automator.fileSystemObject.folder</string>
+<key>serviceOutputTypeIdentifier</key><string>com.apple.Automator.nothing</string>
+<key>serviceProcessesInput</key><integer>0</integer>
+<key>workflowTypeIdentifier</key><string>com.apple.Automator.servicesMenu</string>
+</dict></dict></plist>
